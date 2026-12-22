@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scenic Walking Tours — ADK &amp; Google Maps</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Walking Tour Controls">
+      <header class="brand-header">
+        <div class="brand-badge">ADK Multi-Agent Tour Planner</div>
+        <h1>Walking Tour Generator</h1>
+        <p class="brand-subtitle">
+          Plot a footpath-verified walking route through significant landmarks and picturesque viewpoints.
+        </p>
+      </header>
+
+      {% if missing_keys %}
+      <div class="alert alert-warning" role="alert">
+        <strong>API Keys Required:</strong>
+        Set environment variable(s)
+        <code>{{ missing_keys | join(', ') }}</code>
+        and restart the server (see <code>.env.example</code>).
+      </div>
+      {% endif %}
+
+      <div id="map-auth-alert" class="alert alert-error hidden" role="alert"></div>
+
+      <section class="controls-card" aria-label="Route Parameters">
+        <div class="control-group">
+          <div class="label-row">
+            <label for="place-search-input">1. Starting Point</label>
+            <button type="button" id="geolocate-btn" class="link-btn" title="Center and place start at current location">
+              Use my location
+            </button>
+          </div>
+          <input
+            id="place-search-input"
+            type="text"
+            class="text-input"
+            placeholder="Search a neighborhood or landmark (optional)..."
+            autocomplete="off"
+          />
+          <div id="start-status" class="start-pill start-pill--empty">
+            <span class="dot"></span>
+            <span id="start-status-text">Click on the map to choose a starting point</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="label-row">
+            <label>2. Approximate walking duration</label>
+            <span class="hint-text">Walking time</span>
+          </div>
+          <div class="duration-grid" role="radiogroup" aria-label="Approximate walking duration">
+            <button type="button" class="duration-chip" data-minutes="30">30 mins</button>
+            <button type="button" class="duration-chip active" data-minutes="60" aria-checked="true">1 hr</button>
+            <button type="button" class="duration-chip" data-minutes="90">1.5 hrs</button>
+            <button type="button" class="duration-chip" data-minutes="120">2 hrs</button>
+            <button type="button" class="duration-chip" data-minutes="180">3 hrs</button>
+            <button type="button" class="duration-chip" data-minutes="240">4 hrs</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label class="toggle-row" for="circular-toggle">
+            <div>
+              <span class="toggle-title">3. Circular Route</span>
+              <span id="circular-hint" class="toggle-subtitle">Returns to your starting point</span>
+            </div>
+            <span class="switch">
+              <input id="circular-toggle" type="checkbox" role="switch" checked />
+              <span class="slider"></span>
+            </span>
+          </label>
+        </div>
+
+        <button id="generate-btn" type="button" class="primary-btn" disabled>
+          Select a Start Point on Map
+        </button>
+      </section>
+
+      <section id="progress-panel" class="progress-card hidden" aria-live="polite">
+        <h2>Building Your Tour</h2>
+        <ul id="agent-steps" class="agent-steps">
+          <li data-stage="discovering_pois"><span class="step-icon">1</span>Identifying 20–30 nearby points of interest</li>
+          <li data-stage="categorizing_pois"><span class="step-icon">2</span>Categorizing by location &amp; significance</li>
+          <li data-stage="planning_route"><span class="step-icon">3</span>Maximizing route landmarks &amp; viewpoints</li>
+          <li data-stage="validating_duration"><span class="step-icon">4</span>Validating achievable walking duration</li>
+          <li data-stage="validating_safety"><span class="step-icon">5</span>Verifying pedestrian footpaths &amp; safety</li>
+          <li data-stage="generating_notes"><span class="step-icon">6</span>Writing 100–200 word historical notes</li>
+        </ul>
+      </section>
+
+      <div id="error-banner" class="alert alert-error hidden" role="alert"></div>
+
+      <section id="results-panel" class="results-section hidden" aria-label="Generated Route Summary">
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <span class="metric-label">Walking Time</span>
+            <strong id="metric-duration">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Distance</span>
+            <strong id="metric-distance">—</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Stops</span>
+            <strong id="metric-stops">—</strong>
+          </div>
+        </div>
+
+        <div id="validation-badges" class="badges-row"></div>
+        <div id="warnings-banner" class="alert alert-info hidden"></div>
+
+        <div class="itinerary-header">
+          <h3>Tour Stops</h3>
+          <span class="hint-text">Click a marker or stop to toggle notes</span>
+        </div>
+        <ol id="stops-list" class="stops-list"></ol>
+      </section>
+    </aside>
+
+    <main class="map-container">
+      <div id="map" role="region" aria-label="Interactive Google Map"></div>
+      <div id="map-overlay-hint" class="map-overlay-hint">
+        Click anywhere on the map to drop your starting pin
+      </div>
+    </main>
+  </div>
+
+  <script>
+    window.APP_CONFIG = {
+      defaultCenter: { lat: {{ default_lat }}, lng: {{ default_lng }} },
+      defaultZoom: {{ default_zoom }},
+      mapsConfigured: {{ 'true' if maps_browser_key else 'false' }}
+    };
+  </script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% if maps_browser_key %}
+  <script
+    async
+    defer
+    src="https://maps.googleapis.com/maps/api/js?key={{ maps_browser_key }}&libraries=places,geometry&callback=initWalkingToursMap"
+  ></script>
+  {% endif %}
+</body>
+</html>
